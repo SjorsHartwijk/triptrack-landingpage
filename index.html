@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TripTrack — De hardloopapp voor autobezitters</title>
+  <meta name="description" content="TripTrack legt je autoritten vast en vertelt je hoe ver, hoe snel, hoe zuinig en hoe soepel je reed. Geen account, geen abonnement, geen reclame.">
+  <meta name="theme-color" content="#050B1E">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/FuturaPT-BoldObl.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/screens/01-rit.webp" as="image">
+
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#050B1E', surface: '#0B1736', surface2: '#13244F', stroke: '#1D3670',
+            cyan: { DEFAULT: '#33D1FF', light: '#9BE9FF', deep: '#16418A' },
+            yellow: '#FFC83D', orange: '#FF9A1F', danger: '#FF4D6A',
+            text: '#EAF4FF', muted: '#7C95C4', onaccent: '#07122E',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Futura', 'Inter', 'sans-serif'],
+          },
+          borderRadius: { panel: '18px', small: '10px' },
+        },
+      },
+    };
+  </script>
+  <style>
+    @font-face { font-family: Inter; src: url(assets/fonts/Inter-Regular.ttf) format("truetype"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: Inter; src: url(assets/fonts/Inter-SemiBold.ttf) format("truetype"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: Inter; src: url(assets/fonts/Inter-Bold.ttf) format("truetype"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: Futura; src: url(assets/fonts/FuturaPT-BoldObl.woff2) format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+
+    :root { color-scheme: dark; }
+    [hidden] { display: none !important; }
+    html { background: #050B1E; scroll-behavior: smooth; }
+    body { font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+    .display { font-family: Futura, Inter, sans-serif; font-weight: 700; font-style: italic; text-transform: uppercase; letter-spacing: .01em; }
+    .label { color: #7C95C4; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+    :focus-visible { outline: 2px solid #9BE9FF; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  </style>
+</head>
+<body class="bg-ink text-text font-sans antialiased overflow-x-hidden">
+  <a href="#verhaal" class="absolute left-3 -top-12 z-50 rounded-small bg-yellow px-4 py-2.5 font-semibold text-onaccent focus:top-3">Naar de inhoud</a>
+
+  <!-- ============================== header ============================== -->
+  <header class="fixed inset-x-0 top-0 z-40 border-b border-surface2/70 bg-ink/85 backdrop-blur">
+    <div class="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
+      <a href="#top" class="flex items-center gap-2.5" aria-label="TripTrack, naar boven">
+        <svg class="h-9 w-9" aria-hidden="true"><use href="#dial" width="100%" height="100%"/></svg>
+        <span class="display text-[22px] leading-none">TripTrack</span>
+      </a>
+      <nav class="ml-auto hidden items-center gap-1 text-sm font-semibold text-muted md:flex" aria-label="Hoofdmenu">
+        <a href="#functies" class="rounded-small px-3 py-2 transition-colors hover:bg-surface hover:text-text">Functies</a>
+        <a href="#privacy" class="rounded-small px-3 py-2 transition-colors hover:bg-surface hover:text-text">Privacy</a>
+      </nav>
+      <a href="#download" class="ml-auto inline-flex h-10 items-center gap-2 rounded-full bg-yellow px-5 text-sm font-bold text-onaccent transition hover:bg-[#ffd466] active:scale-[.97] md:ml-2">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1l10 6-10 6z" fill="currentColor"/></svg>
+        Download
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================== verhaal (hero + functies) ============================== -->
+    <section id="verhaal" class="relative pt-16">
+      <div class="mx-auto grid max-w-7xl px-4 sm:px-6 lg:grid-cols-2 lg:gap-x-12 lg:px-8">
+
+        <!-- telefoon: sticky; op mobiel bovenin, op desktop rechts -->
+        <div id="stage" class="sticky top-16 z-10 -mx-4 h-[50svh] self-start bg-ink sm:-mx-6 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:h-[calc(100svh-4rem)] lg:bg-transparent" aria-hidden="true">
+          <div class="pointer-events-none absolute inset-0 grid place-items-center">
+            <div class="aspect-square h-[92%] max-w-[92%] rounded-full bg-[radial-gradient(closest-side,rgba(51,209,255,.13),rgba(51,209,255,0)_70%)]"></div>
+          </div>
+          <svg id="gauge" class="pointer-events-none absolute left-1/2 top-1/2 aspect-square h-[88%] max-w-[96%] -translate-x-1/2 -translate-y-1/2" viewBox="-100 -100 200 200"></svg>
+          <canvas id="phone-canvas" class="absolute inset-0 h-full w-full"></canvas>
+          <div id="phone-fallback" class="absolute inset-0 grid place-items-center" hidden>
+            <div class="h-[86%] aspect-[900/2012] rounded-[2rem] border-[6px] border-[#d9b45a] bg-black p-1 shadow-2xl">
+              <img src="assets/screens/01-rit.webp" alt="" class="h-full w-full rounded-[1.6rem] object-cover">
+            </div>
+          </div>
+          <p id="step-label" class="label absolute bottom-6 left-6 hidden lg:block"></p>
+          <div class="pointer-events-none absolute inset-x-0 -bottom-8 h-8 bg-gradient-to-b from-ink to-transparent lg:hidden"></div>
+        </div>
+
+        <!-- stappen -->
+        <div class="relative lg:col-start-1 lg:row-start-1">
+
+          <!-- hero -->
+          <article data-step data-shot="assets/screens/01-rit.webp" data-title="Start" class="flex min-h-[60svh] flex-col justify-center py-10 lg:min-h-[calc(100svh-4rem)] lg:py-0">
+            <p class="label reveal mb-5">Android-app · gratis · zonder account</p>
+            <h1 class="display reveal text-[40px] leading-[.95] sm:text-6xl lg:text-[clamp(2.75rem,4.6vw,4.75rem)]">De&nbsp;hardloopapp voor <span class="text-yellow">autobezitters</span></h1>
+            <p class="reveal mt-6 max-w-xl text-lg leading-relaxed text-muted">
+              TripTrack legt je autoritten vast en vertelt je er iets zinnigs over: hoe ver, hoe snel, hoe zuinig en hoe soepel je reed. Druk op start, of laat de app zelf beginnen zodra je telefoon verbinding maakt met je auto.
+            </p>
+            <div class="reveal mt-8 flex flex-wrap items-center gap-4">
+              <a href="https://play.google.com/store/apps/details?id=nl.triptrack" class="play-badge group inline-flex h-14 items-center gap-3 rounded-xl border border-muted/60 bg-black pl-4 pr-5 transition hover:border-cyan-light active:scale-[.98]">
+                <svg class="h-7 w-7" viewBox="0 0 24 26" aria-hidden="true"><use href="#play"/></svg>
+                <span class="flex flex-col leading-none text-left">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-text/80">Ontdek het op</span>
+                  <span class="mt-1 text-[19px] font-semibold tracking-tight text-white">Google Play</span>
+                </span>
+              </a>
+              <a href="#functies" class="inline-flex h-14 items-center gap-2 rounded-full px-4 font-semibold text-cyan-light hover:underline hover:underline-offset-4">
+                Bekijk wat het kan
+                <svg class="h-4 w-4" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            </div>
+            <ul class="reveal mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-muted">
+              <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-cyan"></span>Geen account</li>
+              <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-cyan"></span>Geen abonnement</li>
+              <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-cyan"></span>Geen reclame</li>
+            </ul>
+          </article>
+
+          <div id="functies" class="scroll-mt-16"></div>
+
+          <!-- 1. live rit: snelheid of g-kracht -->
+          <article data-step data-shot="assets/screens/13-live-snelheid.webp" data-alt="assets/screens/14-live-gkracht.webp" data-title="Live rit" class="flex min-h-[110svh] flex-col justify-center py-12 lg:min-h-[140svh]">
+            <p class="label reveal mb-4"><span class="text-cyan">02</span> · Tijdens de rit</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Snelheid of <span class="whitespace-nowrap">g-kracht,</span> jij kiest</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Onderweg zie je je snelheid in grote cijfers, boven een kaart die met je meedraait. Liever zien hoe hard je remt, optrekt of door de bocht gaat? Tik op <span class="whitespace-nowrap">G-kracht</span> en de meter laat live zien welke krachten er op je werken, met je pieken van deze rit.</p>
+            <div class="reveal mt-7 flex flex-wrap items-center gap-4">
+              <div class="inline-flex rounded-full bg-surface2 p-1" role="group" aria-label="Meter op het scherm">
+                <button type="button" data-gauge="0" aria-pressed="true" class="rounded-full px-5 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-text aria-pressed:bg-cyan aria-pressed:text-onaccent">Snelheid</button>
+                <button type="button" data-gauge="1" aria-pressed="false" class="rounded-full px-5 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-text aria-pressed:bg-cyan aria-pressed:text-onaccent">G-kracht</button>
+              </div>
+              <p class="text-sm text-muted">Tik om te wisselen, of scroll verder.</p>
+            </div>
+            <ul class="reveal mt-8 max-w-lg space-y-3 text-muted">
+              <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan"></span><span><span class="font-semibold text-text">Afstand, tijd, gemiddelde en top</span> in één rij onder de kaart.</span></li>
+              <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan"></span><span><span class="font-semibold text-text"><span class="whitespace-nowrap">G-krachten</span> gemeten met je telefoon</span>, die zelf leert hoe hij in de houder ligt.</span></li>
+              <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan"></span><span><span class="font-semibold text-text">Op Android 16 live in je meldingen</span>, ook als de app niet open staat.</span></li>
+            </ul>
+          </article>
+
+          <!-- 1. ritdetail -->
+          <article data-step data-shot="assets/screens/08-rit-detail.webp" data-title="Ritanalyse" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">03</span> · Na elke rit</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Elke rit, tot op de meter</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Je route op de kaart, gekleurd naar snelheid. Kijk de hele rit in een paar seconden terug en zie precies wat er onderweg gebeurde.</p>
+            <ul class="reveal mt-7 grid max-w-lg gap-px overflow-hidden rounded-panel bg-surface2 sm:grid-cols-2">
+              <li class="bg-surface p-4"><p class="label">Snelheid</p><p class="mt-1.5 font-semibold">Gemiddeld, top en je snelste 10 km</p></li>
+              <li class="bg-surface p-4"><p class="label">Optrekken</p><p class="mt-1.5 font-semibold">Snelste 0–100 en hard remmen</p></li>
+              <li class="bg-surface p-4"><p class="label">G-krachten</p><p class="mt-1.5 font-semibold">Gemeten met je telefoon</p></li>
+              <li class="bg-surface p-4"><p class="label">De weg</p><p class="mt-1.5 font-semibold">Wegtype, hoogtemeters en weer</p></li>
+            </ul>
+          </article>
+
+          <!-- 2. rijstijl -->
+          <article data-step data-shot="assets/screens/09-rit-rijstijl.webp" data-title="Rijstijl" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">04</span> · Rijstijl</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Hoe soepel reed je?</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Elke rit krijgt een score van 0 tot 100, opgebouwd uit remmen, optrekken, bochten, gelijkmatigheid en limieten. Met een concrete tip erbij.</p>
+            <div class="reveal mt-7 max-w-lg rounded-panel bg-surface p-5">
+              <div class="flex items-center gap-5">
+                <p class="text-5xl font-bold tracking-tight">80</p>
+                <div class="flex-1 space-y-2.5 text-sm">
+                  <div><div class="flex justify-between text-muted"><span>Remmen</span><span class="font-semibold text-text">77</span></div><div class="mt-1 h-1.5 rounded-full bg-surface2"><div class="bar h-full w-[77%] rounded-full bg-cyan"></div></div></div>
+                  <div><div class="flex justify-between text-muted"><span>Optrekken</span><span class="font-semibold text-text">92</span></div><div class="mt-1 h-1.5 rounded-full bg-surface2"><div class="bar h-full w-[92%] rounded-full bg-cyan"></div></div></div>
+                </div>
+              </div>
+              <p class="mt-4 border-t border-surface2 pt-4 text-muted"><span class="font-semibold text-yellow">Tip</span> · Probeer een constantere snelheid aan te houden.</p>
+            </div>
+          </article>
+
+          <!-- 3. vaste ritten -->
+          <article data-step data-shot="assets/screens/10-vaste-rit.webp" data-title="Vaste ritten" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">05</span> · Vaste ritten</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Woon-werk, vergeleken</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Rijd je vaak hetzelfde stuk, dan herkent TripTrack dat vanzelf. Je ziet hoe deze rit zich verhoudt tot je gemiddelde en je snelste, en rond welke vertrektijd je het vlotst aankomt.</p>
+            <dl class="reveal mt-7 grid max-w-lg grid-cols-3 gap-3">
+              <div class="rounded-panel bg-surface p-4"><dt class="label">Keer</dt><dd class="mt-1.5 text-2xl font-bold">47e</dd></div>
+              <div class="rounded-panel bg-surface p-4"><dt class="label">Vs. gem.</dt><dd class="mt-1.5 text-2xl font-bold text-cyan">−1:12</dd></div>
+              <div class="rounded-panel bg-surface p-4"><dt class="label">Beste vertrek</dt><dd class="mt-1.5 text-2xl font-bold">07:40</dd></div>
+            </dl>
+            <p class="reveal mt-4 max-w-lg text-sm text-muted">Een stuk weg kun je ook opslaan als <span class="font-semibold text-text">segment</span>, om je tijden daarop te vergelijken.</p>
+          </article>
+
+          <!-- 4. routes -->
+          <article data-step data-shot="assets/screens/11-routes.webp" data-title="Routes" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">06</span> · Logboek en routes</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Al je wegen op één kaart</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Het logboek toont al je ritten met plaatsnamen, weer, tijd en rijstijl. De routekaart legt ze over elkaar: hoe vaker je een weg reed, hoe feller hij oplicht.</p>
+            <div class="reveal mt-7 flex max-w-lg items-center gap-3 text-sm font-semibold text-muted">
+              <span>Zelden</span>
+              <span class="h-2 flex-1 rounded-full bg-gradient-to-r from-cyan-deep via-cyan to-cyan-light"></span>
+              <span class="text-text">Dagelijks</span>
+            </div>
+          </article>
+
+          <!-- 5. prestaties -->
+          <article data-step data-shot="assets/screens/05-badges.webp" data-title="Records" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">07</span> · Prestaties</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Records, mijlpalen en badges</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">TripTrack houdt je persoonlijke records bij: topsnelheid, langste rit, langste stuk non-stop en de meeste kilometers in een week. Stel zelf een doel in, bijvoorbeeld een maximum per maand.</p>
+            <ul class="reveal mt-7 flex max-w-lg flex-wrap gap-2 text-sm font-semibold">
+              <li class="badge rounded-full bg-surface2 px-4 py-2">Bochtenjager</li>
+              <li class="badge rounded-full bg-surface2 px-4 py-2">Weerbestendig</li>
+              <li class="badge rounded-full bg-surface2 px-4 py-2">Kalm op de snelweg</li>
+              <li class="badge rounded-full bg-yellow px-4 py-2 text-onaccent">10.000 km</li>
+            </ul>
+          </article>
+
+          <!-- 6. jaaroverzicht -->
+          <article data-step data-shot="assets/screens/12-jaaroverzicht.webp" data-title="Jaaroverzicht" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">08</span> · Jaaroverzicht</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Je jaar in één scherm</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Totale kilometers, je drukste maand, favoriete rijdag, meest gereden route, nieuwe wegen en je hoogtepunten. Deel het als kaart, net als je ritten en records.</p>
+          </article>
+
+          <!-- 7. verbruik -->
+          <article data-step data-shot="assets/screens/06-verbruik.webp" data-title="Verbruik" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">09</span> · Verbruik en kosten</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Wat rijden je echt kost</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Stop je bij een tankstation, dan vraagt TripTrack zelf om je tankbeurt. Je ziet je werkelijke verbruik per tank en per maand, je kosten per kilometer en hoeveel je afwijkt van de fabrieksopgave.</p>
+            <p class="reveal mt-4 max-w-lg text-sm text-muted">In l/100 km of 1 op X, wat jij gewend bent.</p>
+          </article>
+
+          <!-- 8. garage -->
+          <article data-step data-shot="assets/screens/07-garage.webp" data-title="Garage" class="flex min-h-[80svh] flex-col justify-center py-12 lg:min-h-svh">
+            <p class="label reveal mb-4"><span class="text-cyan">10</span> · Garage</p>
+            <h2 class="display reveal text-4xl leading-none sm:text-5xl">Kenteken in, auto erbij</h2>
+            <p class="reveal mt-5 max-w-lg text-lg leading-relaxed text-muted">Vul je kenteken in en TripTrack haalt merk, model, brandstof en opgegeven verbruik op bij de RDW. Voeg onderhoud toe, zoals elke 15.000 km olie verversen, en je krijgt vanzelf een seintje.</p>
+            <div class="reveal mt-7 inline-flex w-fit items-stretch overflow-hidden rounded-md border-2 border-onaccent bg-yellow font-bold text-onaccent">
+              <span class="flex items-center bg-[#1f4fbf] px-2 text-[11px] text-white">NL</span>
+              <span class="px-4 py-2 text-2xl tracking-[.12em]">TT-123-R</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== privacy ============================== -->
+    <section id="privacy" class="scroll-mt-16 border-t border-surface2 py-24 lg:py-32">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl">
+          <p class="label reveal mb-4">Privacy</p>
+          <h2 class="display reveal text-4xl leading-none sm:text-6xl">Je ritten blijven van jou</h2>
+          <p class="reveal mt-6 text-lg leading-relaxed text-muted">Er gaat niets naar een server van TripTrack, want die bestaat niet. Alle ritten staan op je eigen telefoon.</p>
+        </div>
+        <div class="mt-12 grid gap-4 md:grid-cols-3">
+          <div class="reveal rounded-panel bg-surface p-6">
+            <svg class="h-8 w-8 text-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+            <h3 class="mt-5 text-lg font-bold">Geen account</h3>
+            <p class="mt-2 text-muted">Installeren en rijden. Geen e-mailadres, geen wachtwoord, geen API-sleutels.</p>
+          </div>
+          <div class="reveal rounded-panel bg-surface p-6">
+            <svg class="h-8 w-8 text-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+            <h3 class="mt-5 text-lg font-bold">Alleen open bronnen</h3>
+            <p class="mt-2 text-muted">Weer, wegtypes, plaatsnamen en limieten komen van Open-Meteo, OpenStreetMap en RDW Open Data.</p>
+          </div>
+          <div class="reveal rounded-panel bg-surface p-6">
+            <svg class="h-8 w-8 text-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M12 11v5m0 0l-2-2m2 2l2-2"/></svg>
+            <h3 class="mt-5 text-lg font-bold">Back-up in eigen hand</h3>
+            <p class="mt-2 text-muted">Maak zelf een back-up, of laat TripTrack er wekelijks een in een map naar keuze zetten.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== download ============================== -->
+    <section id="download" class="scroll-mt-16 pb-24 lg:pb-32">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="reveal relative overflow-hidden rounded-[28px] bg-surface px-6 py-14 sm:px-12 lg:flex lg:items-center lg:gap-12 lg:px-16 lg:py-20">
+          <svg class="pointer-events-none absolute right-16 top-1/2 hidden aspect-[346/300] h-[78%] -translate-y-1/2 xl:block" aria-hidden="true"><use href="#dial" width="100%" height="100%"/></svg>
+          <div class="relative max-w-xl">
+            <h2 class="display text-4xl leading-none sm:text-6xl">Klaar voor je volgende rit?</h2>
+            <p class="mt-5 text-lg text-muted">Gratis, zonder reclame. Voor Android 10 en hoger.</p>
+            <div class="mt-8 flex flex-wrap items-center gap-4">
+              <a href="https://play.google.com/store/apps/details?id=nl.triptrack" class="inline-flex h-16 items-center gap-3 rounded-xl border border-muted/60 bg-black pl-5 pr-6 transition hover:border-cyan-light active:scale-[.98]">
+                <svg class="h-8 w-8" viewBox="0 0 24 26" aria-hidden="true"><use href="#play"/></svg>
+                <span class="flex flex-col leading-none text-left">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-text/80">Ontdek het op</span>
+                  <span class="mt-1 text-[22px] font-semibold tracking-tight text-white">Google Play</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-surface2">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-10 text-sm text-muted sm:px-6 md:flex-row md:items-center lg:px-8">
+      <div class="flex items-center gap-2.5 text-text">
+        <svg class="h-7 w-7" aria-hidden="true"><use href="#dial" width="100%" height="100%"/></svg>
+        <span class="display text-lg leading-none">TripTrack</span>
+      </div>
+      <p class="md:ml-6">De screenshots tonen verzonnen voorbeeldritten.</p>
+      <p class="md:ml-auto">Google Play en het Google Play-logo zijn handelsmerken van Google LLC.</p>
+    </div>
+  </footer>
+
+  <!-- ============================== symbolen ============================== -->
+  <svg width="0" height="0" class="absolute" aria-hidden="true">
+    <defs>
+      <symbol id="dial" viewBox="84 98 346 300">
+        <g stroke-linecap="round">
+          <line x1="168.09" y1="359.91" x2="137.21" y2="390.79" stroke="#9BE9FF" stroke-width="14.28"/>
+          <line x1="132.33" y1="343.40" x2="110.51" y2="356.00" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="118.07" y1="308.96" x2="93.72" y2="315.48" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="131.68" y1="272.00" x2="88.00" y2="272.00" stroke="#9BE9FF" stroke-width="14.28"/>
+          <line x1="118.07" y1="235.04" x2="93.72" y2="228.52" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="132.33" y1="200.60" x2="110.51" y2="188.00" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="168.09" y1="184.09" x2="137.21" y2="153.21" stroke="#9BE9FF" stroke-width="14.28"/>
+          <line x1="184.60" y1="148.33" x2="172.00" y2="126.51" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="219.04" y1="134.07" x2="212.52" y2="109.72" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="256.00" y1="147.68" x2="256.00" y2="104.00" stroke="#9BE9FF" stroke-width="14.28"/>
+          <line x1="292.96" y1="134.07" x2="299.48" y2="109.72" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="327.40" y1="148.33" x2="340.00" y2="126.51" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="343.91" y1="184.09" x2="374.79" y2="153.21" stroke="#9BE9FF" stroke-width="14.28"/>
+          <line x1="379.67" y1="200.60" x2="401.49" y2="188.00" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="393.93" y1="235.04" x2="418.28" y2="228.52" stroke="#33D1FF" stroke-width="10.08"/>
+          <line x1="380.32" y1="272.00" x2="424.00" y2="272.00" stroke="#9BE9FF" stroke-width="14.28"/>
+          <line x1="393.93" y1="308.96" x2="418.28" y2="315.48" stroke="#FF4D6A" stroke-width="10.08"/>
+          <line x1="379.67" y1="343.40" x2="401.49" y2="356.00" stroke="#FF4D6A" stroke-width="10.08"/>
+          <line x1="343.91" y1="359.91" x2="374.79" y2="390.79" stroke="#FF4D6A" stroke-width="14.28"/>
+        </g>
+        <line x1="305.97" y1="278.55" x2="425.91" y2="294.28" stroke="#FF4D6A" stroke-width="17.64"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 26">
+        <path d="M1.2 .9 13.4 13 1.2 25.1c-.3-.3-.5-.8-.5-1.4V2.3c0-.6.2-1.1.5-1.4z" fill="#00A0FF"/>
+        <path d="M17.5 17.1 13.4 13l4.1-4.1 4.9 2.8c1.4.8 1.4 2.1 0 2.9z" fill="#FFBC00"/>
+        <path d="M17.5 17.1 13.4 13 1.2 25.1c.5.5 1.2.5 2.1.1z" fill="#FF3A44"/>
+        <path d="M17.5 8.9 3.3.8C2.4.3 1.7.4 1.2.9L13.4 13z" fill="#00D46B"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script>
+    // Tekst-reveals: los van de 3D-telefoon, zodat de pagina ook zonder WebGL netjes opbouwt.
+    gsap.registerPlugin(ScrollTrigger);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.utils.toArray('[data-step], #privacy, #download').forEach((section) => {
+        const items = section.querySelectorAll('.reveal');
+        if (!items.length) return;
+        gsap.from(items, {
+          y: 28, autoAlpha: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08,
+          scrollTrigger: { trigger: section, start: 'top 72%', toggleActions: 'play none none reverse' },
+        });
+      });
+      gsap.utils.toArray('.bar').forEach((bar) =>
+        gsap.from(bar, { scaleX: 0, transformOrigin: 'left', duration: 1.1, ease: 'power3.out', scrollTrigger: { trigger: bar, start: 'top 85%' } }));
+      gsap.utils.toArray('[data-step]').forEach((step) => {
+        const badges = step.querySelectorAll('.badge');
+        if (badges.length) gsap.from(badges, { scale: 0.6, autoAlpha: 0, duration: 0.5, ease: 'back.out(2)', stagger: 0.08, scrollTrigger: { trigger: step, start: 'top 55%' } });
+      });
+    }
+  </script>
+
+  <!-- Three.js + telefoon -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="assets/phone.js"></script>
+</body>
+</html>
